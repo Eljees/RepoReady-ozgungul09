@@ -94,3 +94,5 @@ table{width:100%;table-layout:fixed;overflow-wrap:anywhere;font-size:14px;border
 td,th{padding:10px;border-bottom:1px solid var(--line)}
 .info p+p{white-space:pre-line}
 @media(max-width:740px){.tools{grid-template-columns:1fr}.tools section{padding:15px}td,th{padding:7px 3px;font-size:13px}}
+
+.feedback{text-align:center;margin:22px 0;font-size:14px}.feedback a{display:inline-block;padding:6px}

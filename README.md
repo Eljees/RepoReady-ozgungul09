@@ -52,4 +52,6 @@ The browser requests the default branch file tree directly from api.github.com. 
 
 ## Help improve the checks
 
+[Tell us what happened on your first scan](https://github.com/ozgungul09/RepoReady/issues/2). A sentence about a useful or inaccurate result is enough. No need to share your repository.
+
 Found a real project where the report is wrong? Share a public example or a minimal set of filenames in an issue. See the [contributor guide](CONTRIBUTING.md). Released under the [MIT license](LICENSE).
