@@ -9,3 +9,7 @@ Start with a small reproducible problem. Search existing issues first. Include a
 5. Open a pull request describing the change, test results and any new false positives. Include a screenshot for a visual change.
 
 Keep checks understandable, avoid unnecessary dependencies and never execute code from scanned projects.
+
+## Release checks
+
+Compare octocat/Hello-World with a second public repository. Check README hints, each template, the badge link, history after reload and clearing history. Check narrow screens for horizontal scrolling. Use fictional filenames when reporting private project issues.

@@ -1,5 +1,13 @@
 # RepoReady
 
+[![RepoReady 100/100 on 2026-12-22](https://img.shields.io/badge/RepoReady-100%2F100%20%C2%B7%202026--12--22-5044db)](https://ozgungul09.github.io/RepoReady/?repo=ozgungul09%2FRepoReady)
+
+**Can someone run your project from its README?** Check onboarding hints, find paths that collide on Windows or macOS, and compare two repositories side by side.
+
+[Try Hello-World](https://ozgungul09.github.io/RepoReady/?repo=octocat%2FHello-World) → select **Scan repository**, then compare with `ozgungul09/RepoReady`. Look at the individual rows to decide which differences matter for your project.
+
+
+
 [Open RepoReady](https://ozgungul09.github.io/RepoReady/) · [Report a missed check](https://github.com/ozgungul09/RepoReady/issues/new/choose) · [Contribute](CONTRIBUTING.md)
 
 A browser-based checklist for your first open-source release. Paste a public GitHub link, see which files a new contributor might struggle to find, and take a Markdown checklist back to your project. No account, token or installation required.
@@ -10,6 +18,14 @@ A browser-based checklist for your first open-source release. Paste a public Git
 2. Select **Review first issue** to see how to add a contribution guide.
 3. Enter `octocat/Hello-World` or a public GitHub repository URL and select **Scan repository**.
 4. Select **Download report**. Open the .md file in any text editor.
+
+## New in v0.2.0
+
+- **README review** looks for a descriptive line and English phrases about setup, usage and contributions. It skips common fenced code and comments. These clues cannot establish whether the instructions work.
+- **Markdown toolkit** generates missing sections, a contribution guide and a project-specific checklist. Edit placeholders before publishing. If the README could not be read, check the existing file before using the starter.
+- **Score badges** use Shields.io. Select the badge after a live scan and paste the Markdown into your README. Regenerate after changes. Each image is a dated snapshot, and the link pre-fills a new scan.
+- **Comparison and history** let you compare a second repository or a saved result. Pick a recent project to scan it again. Clear history removes the local list.
+- **Cross-platform checks** flag forbidden names, case and normalized Unicode collisions, long names and legacy Windows path lengths. Up to ten examples are shown. Filesystem rules vary.
 
 ## What the score means
 
@@ -22,9 +38,9 @@ Every check has equal weight. We round the percentage of passed checks to the ne
 | Contribution guide | CONTRIBUTING at the root, in docs or .github |
 | Test files | Common test directories or test filename patterns |
 | GitHub workflows | A YAML file in .github/workflows |
-| Windows filenames | No common reserved names, forbidden characters or trailing dots and spaces detected |
+| Cross-platform paths | No detected naming, collision or length warning |
 
-A score of 100 cannot tell you whether tests pass, documentation is useful or a license fits your needs. Custom layouts, third-party files and case collisions can give misleading results. This tool does not assess eligibility for any grant.
+A score of 100 cannot tell you whether tests pass, documentation is useful or a license fits your needs. Custom layouts, third-party files and unusual naming conventions can give misleading results. This tool does not assess eligibility for any grant.
 
 ## Run locally
 
@@ -32,7 +48,7 @@ Download and extract the source archive. Open index.html in a modern browser wit
 
 ## Data and limits
 
-The browser requests the default branch file tree directly from api.github.com. No source files are executed or read. GitHub receives the repository name and standard request information. The app stores only your theme preference locally. Large truncated trees are rejected. If GitHub limits requests, wait and retry or use the sample.
+The browser requests the default branch file tree directly from api.github.com. When a README is found, its public text is requested by blob ID for local analysis. Symlinks and READMEs above 512,000 bytes are skipped. Scanned code is never executed. GitHub receives the repository name and standard request information. The app stores your theme preference and the last 12 successful primary scan summaries in browser storage (name, date, score, passed checks and README hint count). No README text is saved. Each live scan can consume two GitHub API requests. Large truncated trees are rejected. If GitHub limits requests, wait and retry or use the sample.
 
 ## Help improve the checks
 

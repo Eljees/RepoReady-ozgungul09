@@ -17,9 +17,40 @@ function inspect(files) {
     const path = files.find(file=>pattern.test(file))
     return {label,ok:!!path,detail:path || tip}
   })
-  const bad = files.find(path=>path.split('/').some(part=>/[<>:"\\|?*\x00-\x1f]|[ .]$|^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(part)))
-  rows.push({label:'Windows filenames',ok:!bad,detail:bad?'Rename the incompatible path '+bad:'No common reserved names or forbidden characters found.'})
+  const conflicts=portability(files)
+  rows.push({label:'Cross-platform paths',ok:!conflicts.length,detail:conflicts.join('\n') || 'No common Windows name, length, case or Unicode conflicts detected.'})
   return rows
+}
+
+function portability(files){
+  const seen=new Map(), issues=new Set()
+  for(const file of files){
+    let path=''
+    for(const part of file.split('/')){
+      path=path?path+'/'+part:part
+      if(/[<>:"\\|?*\x00-\x1f]|[ .]$|^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(\.|$)/i.test(part))
+        issues.add('Windows name — '+path)
+      if(part.length>255 || new TextEncoder().encode(part).length>255)
+        issues.add('Long component — '+path)
+      const key=path.normalize('NFC').toLowerCase()
+      if(seen.has(key) && seen.get(key)!==path)
+        issues.add('Case or Unicode collision — '+seen.get(key)+' ↔ '+path)
+      else seen.set(key,path)
+      if(issues.size>=10) return [...issues,'Showing the first ten warnings.']
+    }
+    if(file.length>=260) issues.add('Legacy Windows path length — '+file)
+  }
+  return [...issues]
+}
+
+function readmeReview(text){
+  const prose=text.replace(/^(?:```|~~~)[\s\S]*?^(?:```|~~~).*$/gm,'').replace(/<!--[\s\S]*?-->/g,'')
+  return [
+    ['Project purpose',prose.split('\n').some(line=>/^[\p{L}\d]/u.test(line.trim()) && line.trim().length>=40),'Describe who it helps and what problem it solves in a sentence.'],
+    ['Setup',/\b(install\w*|getting started|quick ?start|prerequisites|run locally|setup|no installation)\b/i.test(prose),'Explain how to install or open the project. Include prerequisites.'],
+    ['Usage',/\b(usage|examples?|how to use|try (it|a|the)|tutorial|demo)\b/i.test(prose),'Give one example input and the expected result.'],
+    ['Contributing',/\b(contribut\w*|pull requests?|report a bug)\b/i.test(prose),'Link to the contribution guide or issue tracker.']
+  ].map(([label,ok,tip])=>({label,ok,tip}))
 }
 
 async function scan(name) {
@@ -29,6 +60,24 @@ async function scan(name) {
   if(!res.ok) throw Error('GitHub could not read this project. Check that it contains committed files.')
   const data=await res.json()
   if(data.truncated) throw Error('This project is too large for a complete scan. Try a smaller repository.')
-  return inspect(data.tree.filter(item=>item.type==='blob').map(item=>item.path))
+  const blobs=data.tree.filter(item=>item.type==='blob')
+  const rows=inspect(blobs.map(item=>item.path))
+  if(rows[0].ok){
+    const file=blobs.find(entry=>entry.path===rows[0].detail)
+    rows.note='README content unavailable. No content rating was assigned.'
+    if(file.size>512000 || file.mode==='120000') rows.note='Content review skips symbolic links and READMEs over 500 KB.'
+    else if(/^[a-f0-9]{40}$/.test(file.sha)){
+      try{
+        const response=await fetch('https://api.github.com/repos/'+name+'/git/blobs/'+file.sha,{
+          headers:{Accept:'application/vnd.github.raw+json'},signal:AbortSignal.timeout(10000)
+        })
+        if(response.ok){
+          rows.review=readmeReview(await response.text())
+          rows.note=''
+        }
+      }catch{ /* Preserve the path results if the second request fails. */ }
+    }
+  }else rows.note='No README detected. Start with the generated template.'
+  return rows
 }
-if(typeof module!=='undefined') module.exports={repoName,inspect,scan}
+if(typeof module!=='undefined') module.exports={repoName,inspect,scan,readmeReview,portability}

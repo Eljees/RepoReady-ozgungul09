@@ -5,7 +5,7 @@ const guides = [
   ['Clear instructions help someone make their first change.', 'Create CONTRIBUTING.md.', 'Document setup and the test command.', 'Explain how to propose a change and request review.'],
   ['Examples that run automatically help catch mistakes.', 'Choose one important feature.', 'Add a test under tests/ for a normal input and an error.', 'Run the test and document the command in your README.'],
   ['A workflow can check changes before they are merged.', 'Open Actions in the GitHub project.', 'Select a test workflow for your language and review permissions.', 'Set the test command, commit the file and verify the run.'],
-  ['Some filenames prevent Windows users from opening a project.', 'Find the path shown above on a system that can open it.', 'Rename reserved names or forbidden characters and update references.', 'Commit the change and try a fresh checkout on Windows.']
+  ['Some filenames prevent Windows or macOS users from opening a project.', 'Find the path shown above on a system that can open it.', 'Give conflicting paths distinct short names and update references.', 'Commit the change and try a fresh checkout on Windows.']
 ]
 let report
 const tabs = [...document.querySelectorAll('.tabs button')]
@@ -45,7 +45,7 @@ function show(name,results,sample=false){
   const rows=results.map((r,i)=>({...r,why:guides[i][0],steps:guides[i].slice(1)})).sort((a,b)=>a.ok-b.ok)
   const count=rows.filter(r=>r.ok).length
   const score=Math.round(count/rows.length*100)
-  report={name,rows,score,sample,date:new Date().toISOString()}
+  report={name,rows,score,sample,review:results.review,note:results.note,date:new Date().toISOString()}
   $('#name').textContent=name
   $('#kind').textContent=sample?'Sample report':'GitHub report'
   $('#summary').textContent=count+' of '+rows.length+' checks passed'
@@ -60,11 +60,14 @@ function show(name,results,sample=false){
   arc.getBoundingClientRect()
   arc.style.transition=''
   arc.style.strokeDashoffset=100-score
+  updateTools()
   render()
 }
 function demo(){
   $('input').value=''
-  show('sample / pocket-notes',inspect(['README.md','LICENSE','tests/notes.js']),true)
+  const example=inspect(['README.md','LICENSE','tests/notes.js'])
+  example.review=readmeReview('Pocket Notes helps students save and organize short notes offline.\n## Usage')
+  show('sample / pocket-notes',example,true)
 }
 $('#download').onclick=()=>{
   const {name,rows,score,sample,date}=report
@@ -74,6 +77,8 @@ $('#download').onclick=()=>{
     if(!r.ok) r.steps.forEach((s,i)=>lines.push((i+1)+'. '+s))
     lines.push('')
   }
+  lines.push('## README review','',report.note||'English wording hints, separate from the score.')
+  for(const r of report.review||[]) lines.push('- '+r.label+' — '+(r.ok?'Likely match':r.tip))
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/markdown'}))
   link.download='RepoReady-'+name.replace(/[^\w.-]+/g,'-')+'.md'
@@ -104,7 +109,7 @@ $('#sample').onclick=demo
 $('form').onsubmit=async event=>{
   event.preventDefault()
   $('#report').hidden=true
-  $('#status').textContent='Reading GitHub filenames…'
+  $('#status').textContent='Reading GitHub paths and README…'
   $('#sample').disabled=$('form button').disabled=$('input').disabled=true
   try{
     const name=repoName($('input').value)
@@ -118,4 +123,150 @@ $('form').onsubmit=async event=>{
     if($('#report').hidden) $('input').focus()
   }
 }
+const historyKey='repoready.v2.history'
+let scans=[]
+try{
+  const saved=JSON.parse(localStorage.getItem(historyKey))
+  if(Array.isArray(saved)) scans=saved.filter(s=>s && typeof s.name==='string' && Array.isArray(s.passed) && typeof s.date==='string').slice(0,12)
+}catch{}
+function snapshot(r){
+  return {name:r.name,score:r.score,date:r.date,passed:r.rows.filter(x=>x.ok).map(x=>x.label),review:r.review?.filter(x=>x.ok).length}
+}
+function persist(){
+  try{localStorage.setItem(historyKey,JSON.stringify(scans))}
+  catch{$('#privacy').textContent='Storage unavailable. History may only last until this page closes.'}
+}
+function addOption(select,value,label){
+  select.add(new Option(label,value))
+}
+function recent(){
+  const select=$('#recent')
+  select.replaceChildren()
+  addOption(select,'','Recent scans ('+scans.length+')')
+  scans.forEach((s,i)=>addOption(select,i,s.name+' · '+s.score+'/100 · '+new Date(s.date).toLocaleString()))
+  select.disabled=!scans.length
+  $('#clear').disabled=!scans.length
+}
+function compare(other){
+  const pane=$('#results')
+  pane.replaceChildren()
+  if(!other)return
+  const current=snapshot(report)
+  const table=document.createElement('table')
+  function row(cells,heading=false){
+    const tr=table.insertRow()
+    cells.forEach(c=>tr.append(textElement(heading?'th':'td',c)))
+  }
+  row(['Check',current.name,other.name],true)
+  row(['Scanned',...[current,other].map(s=>new Date(s.date).toLocaleString())])
+  row(['Score',current.score+'/100',other.score+'/100'])
+  report.rows.forEach(r=>row([r.label,...[current,other].map(s=>s.passed.includes(r.label)?'Pass':'Review')]))
+  row(['README hints',...[current,other].map(s=>s.review==null?'Unavailable':s.review+'/4')])
+  pane.append(table)
+}
+let prior=[]
+function updateTools(){
+  prior=scans.slice()
+  const pane=$('#review')
+  pane.replaceChildren()
+  if(report.review){
+    for(const r of report.review){
+      const line=document.createElement('div')
+      line.append(textElement('b',(r.ok?'✓ ':'○ ')+r.label),textElement('p',r.ok?'Found a likely match.':r.tip))
+      pane.append(line)
+    }
+  }else pane.append(textElement('p',report.note))
+  const old=$('#old')
+  old.replaceChildren()
+  addOption(old,'','Compare with a saved scan…')
+  scans.forEach((s,i)=>addOption(old,i,s.name+' · '+new Date(s.date).toLocaleString()))
+  old.disabled=!scans.length
+  compare(null)
+  if(!report.sample){
+    scans.unshift(snapshot(report))
+    scans.length=Math.min(12,scans.length)
+    persist()
+  }
+  recent()
+  $('#templates').value='readme'
+  $('#badge').disabled=report.sample
+  $('#other').value=''
+  $('#comparisonStatus').textContent=''
+  fillTemplate()
+}
+function fillTemplate(){
+  const name=report.name.replace(/ /g,'')
+  const project=name.split('/')[1]
+  const base='https://github.com/'+name
+  const date=report.date.slice(0,10)
+  const missing=report.review?.filter(r=>!r.ok).map(r=>r.label)??[]
+  const parts={
+    'Project purpose':'[Describe what '+project+' does and who it helps.]',
+    Setup:'## Setup\n\n[Requirements and steps to run '+project+' locally.]',
+    Usage:'## Usage\n\n[Show one input and its expected output.]',
+    Contributing:'## Contributing\n\nPlease [open an issue]('+base+'/issues) to discuss ideas.'
+  }
+  const templates={
+    readme:report.review?'<!-- Suggested additions for '+project+' — review before appending -->\n\n'+(missing.length?missing.map(k=>parts[k]).join('\n\n'):'## Troubleshooting\n\n[Describe one common failure and how to recover.]'):'# '+project+'\n\n'+Object.values(parts).join('\n\n'),
+    contributing:'# Contributing to '+project+'\n\n1. [Check existing issues]('+base+'/issues).\n2. Fork the repository and create a branch.\n3. [Describe local setup.]\n4. [Add the test command.]\n5. Submit a pull request with a summary and test results.',
+    checklist:'# '+project+' follow-up\n\n'+[...report.rows.filter(r=>!r.ok).map(r=>'- [ ] '+r.label+' — '+r.steps[0]),...(report.review||[]).filter(r=>!r.ok).map(r=>'- [ ] '+r.tip),'- [ ] Ask a first-time contributor to try the setup.'].join('\n'),
+    badge:'[![RepoReady '+report.score+'/100 on '+date+'](https://img.shields.io/badge/RepoReady-'+report.score+'%2F100%20%C2%B7%20'+date.replaceAll('-','--')+'-5044db)](https://ozgungul09.github.io/RepoReady/?repo='+encodeURIComponent(name)+')'
+  }
+  $('#draft').value=templates[$('#templates').value]
+  $('#copy').textContent='Copy Markdown'
+}
+
+$('#templates').onchange=fillTemplate
+$('#copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText($('#draft').value)
+    $('#copy').textContent='Copied ✓'
+  }catch{
+    $('#draft').select()
+    $('#copy').textContent='Press Ctrl+C or ⌘C'
+  }
+}
+$('#recent').onchange=event=>{
+  if(!event.target.value)return
+  $('input').value=scans[Number(event.target.value)].name
+  event.target.value=''
+  $('form').requestSubmit()
+}
+$('#clear').onclick=()=>{
+  scans=[]
+  prior=[]
+  persist()
+  recent()
+  $('#old').replaceChildren(new Option('No saved scans',''))
+  $('#old').disabled=true
+  compare(null)
+}
+$('#old').onchange=event=>{
+  compare(event.target.value===''?null:prior[Number(event.target.value)])
+  $('#comparisonStatus').textContent=''
+}
+$('#compareForm').onsubmit=async event=>{
+  event.preventDefault()
+  const original=report
+  const status=$('#comparisonStatus')
+  compare(null)
+  $('#old').value=''
+  status.textContent='Scanning…'
+  $('#compareButton').disabled=true
+  try{
+    const name=repoName($('#other').value)
+    const rows=await scan(name)
+    if(original!==report)return
+    const score=Math.round(100*rows.filter(r=>r.ok).length/rows.length)
+    compare(snapshot({name,rows,score,date:new Date().toISOString(),review:rows.review}))
+    status.textContent=''
+  }catch(error){
+    if(original===report)status.textContent=error.message
+  }finally{$('#compareButton').disabled=false}
+}
 demo()
+const shared=new URLSearchParams(location.search).get('repo')
+if(shared)try{
+  $('input').value=repoName(shared)
+  $('#status').textContent='Shared repository ready. Select Scan repository to check the current version.'
+}catch{}

@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RepoReady — GitHub repository readiness checker</title>
-<meta name="description" content="Check a public GitHub repository for common contributor setup issues. Get a step-by-step checklist and download a free report.">
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<meta name="description" content="Compare public GitHub repositories, find README gaps, check Windows and macOS path compatibility and generate Markdown checklists.">
+<meta property="og:title" content="RepoReady — Compare public GitHub projects"><meta property="og:description" content="Find README gaps and cross-platform filename issues. Generate a Markdown checklist without signing in."><link rel="canonical" href="https://ozgungul09.github.io/RepoReady/"><link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><nav><strong><img src="logo.svg" alt="" width="35" height="35">RepoReady</strong>
 <button id="help">How it works</button><button id="theme" aria-label="Toggle dark mode">☾</button></nav></header>
 <main>
 <div class="intro"><h1>Is your repo ready?</h1>
-<p>Find what’s missing before your next contributor does.</p></div>
+<p>Review a GitHub project, improve its README and compare scans.</p></div>
 <form><span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span><input type="text" aria-label="Public GitHub repository URL or owner slash repository" placeholder="Paste a public GitHub URL or owner/repo" maxlength="300" required autocomplete="off" spellcheck="false"><button class="primary">Scan repository <b>→</b></button></form>
 <div class="hint">No sign-in required <span>·</span> <button id="sample">Try a sample</button></div>
-<p role="status" id="status"></p>
+<div id="history"><select id="recent" aria-label="Rescan a recent repository"></select><button id="clear">Clear history</button><div id="privacy">Last 12 primary scans saved in this browser</div></div><p role="status" id="status"></p>
 <section id="report">
 <div class="top"><div><div id="kind"></div><h2 id="name"></h2></div>
 <button class="border" id="download"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download report</button></div>
@@ -24,8 +24,18 @@
 <b id="summary"></b><p id="next"></p><button id="fix">Review first issue ↓</button></aside>
 <div class="list"><div class="tabs"><button data-mode="all">All checks</button><button data-mode="todo">Needs work</button><button data-mode="ok">Passed</button></div>
 <div id="rows"></div></div>
+</div><div class="tools">
+<section><h3>README review</h3><p>English wording hints · separate from the score</p><div id="review"></div></section>
+<section><h3>Markdown toolkit</h3><label for="templates">Choose a starting point</label>
+<select id="templates"><option value="readme">README suggestions</option><option value="contributing">Contribution guide</option><option value="checklist">Improvement checklist</option><option id="badge" value="badge">Dated score badge · live scans only</option></select>
+<textarea id="draft" aria-label="Generated Markdown" rows="5" readonly></textarea><button id="copy" class="border">Copy Markdown</button>
+<p>Edit before publishing. Badge images use Shields.io and show a snapshot.</p></section>
+<section class="wide"><h3>Compare repositories</h3>
+<p>Enter a second project or pick a previous scan to see what changed.</p>
+<form id="compareForm"><input id="other" aria-label="Second repository" placeholder="owner/repository" required maxlength="300"><button id="compareButton" class="primary">Compare</button></form>
+<select id="old" aria-label="Compare with previous scan"></select><p id="comparisonStatus" role="status"></p><div id="results"></div></section>
 </div></section>
-<footer>Filename checks only. Live scans send the project name to GitHub. <a href="https://github.com/ozgungul09/RepoReady/issues">Report a problem ↗</a></footer>
+<footer>v0.2.0 · Score based on paths. README text checked separately. Live scans send the project name to GitHub. <a href="https://github.com/ozgungul09/RepoReady/issues">Share feedback ↗</a></footer>
 </main>
-<dialog><h2>How it works</h2><ol><li>Paste a public project link such as https://github.com/octocat/Hello-World.</li><li>We read the default branch’s file paths directly from GitHub. The sample stays offline.</li><li>Each of six checks counts equally. Four passes give 67 out of 100 after rounding.</li><li>Expand a row to see the evidence and next steps. Download saves a Markdown text file you can open in Notepad.</li></ol><p>A filename can’t prove code quality, legal permission, test results or program eligibility. Custom folders may be missed.</p><button class="primary" id="close">Got it</button></dialog>
+<dialog><h2>How it works</h2><ol><li>Paste a public project link such as https://github.com/octocat/Hello-World.</li><li>We read the default branch’s file paths and README directly from GitHub. The sample stays offline.</li><li>Each of six checks counts equally. Four passes give 67 out of 100 after rounding.</li><li>Expand a row to see the evidence and next steps. Download saves a Markdown text file you can open in Notepad.</li></ol><p>Checks include common Windows restrictions and case or Unicode collisions. A filename can’t prove code quality, legal permission, test results or program eligibility. Custom folders may be missed.</p><button class="primary" id="close">Got it</button></dialog>
 <script src="scanner.js"></script><script src="app.js"></script></body></html>

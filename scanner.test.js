@@ -24,3 +24,30 @@ test('tree folders cannot masquerade as file matches',async t=>{
   assert.equal(rows[0].ok,true)
   assert.equal(rows[1].ok,false)
 })
+
+const {readmeReview,portability}=require('./scanner')
+test('case, directories and canonical Unicode',()=>{
+  for(const files of [['Src/a','src/b'],['A','a'],['café','cafe\u0301'],['a'.repeat(256)],['LPT².txt']]) assert.ok(portability(files).length)
+  assert.deepEqual(portability(['src/a','src/b']),[])
+})
+test('common onboarding hints and comments',()=>{
+  assert.equal(readmeReview('<!-- install -->')[1].ok,false)
+  assert.ok(readmeReview('This is a helpful project that opens public GitHub projects.\n## Setup\n## Usage\n## Contributing').every(item=>item.ok))
+})
+test('read the matching README blob and handle failure',async t=>{
+  for(const status of [200,403]){
+    t.mock.method(global,'fetch',async url=>url.includes('blobs/')?new Response('## Installation',{status}):Response.json({tree:[{type:'blob',path:'README.md',sha:'a'.repeat(40)}]}))
+    const rows=await scan('x/y')
+    assert.equal(rows[0].ok,true)
+    assert.equal(!!rows.review,status===200)
+    t.mock.restoreAll()
+  }
+})
+
+test('oversized README keeps file score without a second request',async t=>{
+  const f=t.mock.method(global,'fetch',async()=>Response.json({tree:[{type:'blob',path:'README.md',size:512001,sha:'b'.repeat(40)}]}))
+  const rows=await scan('org/project')
+  assert.equal(f.mock.callCount(),1)
+  assert.match(rows.note,/500 KB/)
+})
+test('skip example headings in code fences',()=>assert.equal(readmeReview('\x60\x60\x60md\n## Setup\n\x60\x60\x60')[1].ok,false))
